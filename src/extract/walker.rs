@@ -273,6 +273,9 @@ fn handle_function<'src, 'tree>(
                         | "suite"
                         | "body"
                         | "declaration_list"
+                        // Kotlin: function bodies (block form `{ ... }` and
+                        // expression form `= expr`) are wrapped in function_body.
+                        | "function_body"
                 )
             })
     });
@@ -451,6 +454,19 @@ fn extract_callee_name(node: Node<'_>, source: &[u8]) -> Option<String> {
                     .find_map(|i| node.named_child(i))
                     .and_then(|c| c.utf8_text(source).ok().map(|s| s.to_string()))
             }),
+        // Kotlin: bare call `foo()` / constructor call `Foo()` — the callee is
+        // a simple_identifier leaf.
+        "simple_identifier" => node.utf8_text(source).ok().map(|s| s.to_string()),
+        // Kotlin: `obj.foo()` / `Pkg.Cls.foo()` — navigation_expression is
+        // `<subject expression> . <member identifier>`; the callee is the
+        // member, which is the last named child.
+        "navigation_expression" => {
+            let n = node.named_child_count();
+            (n > 0)
+                .then(|| node.named_child(n - 1))
+                .flatten()
+                .and_then(|c| extract_leaf_identifier(c, source))
+        }
         _ => None,
     }
 }
@@ -528,6 +544,42 @@ mod tests {
                 calls.len(),
                 1,
                 "duplicate call edges should be deduplicated"
+            );
+        }
+    }
+
+    #[cfg(feature = "lang-kotlin")]
+    mod kotlin {
+        use super::*;
+
+        fn cfg() -> LanguageConfig {
+            super::super::super::config::config_for_extension("kt").unwrap()
+        }
+
+        #[test]
+        fn class_object_and_methods() {
+            let cfg = cfg();
+            let src = b"class Foo {\n    fun bar() {}\n}\nobject Baz {\n    fun qux() {}\n}\n";
+            let r = walk_file(src, &cfg, "test.kt");
+            assert!(r.nodes.iter().any(|n| n.label == "Foo"), "missing class Foo");
+            assert!(r.nodes.iter().any(|n| n.label == "Baz"), "missing object Baz");
+            assert!(r.nodes.iter().any(|n| n.label == "bar"), "missing method bar");
+            assert!(
+                r.edges.iter().any(|e| e.relation == "method"),
+                "missing method edge"
+            );
+        }
+
+        #[test]
+        fn member_call_resolves() {
+            let cfg = cfg();
+            // b(x) calls x.a() — a navigation_expression member call must
+            // resolve to the a() method defined in the same file.
+            let src = b"class C {\n    fun a() {}\n    fun b(x: C) {\n        x.a()\n    }\n}\n";
+            let r = walk_file(src, &cfg, "test.kt");
+            assert!(
+                r.edges.iter().any(|e| e.relation == "calls"),
+                "expected a calls edge for x.a()"
             );
         }
     }

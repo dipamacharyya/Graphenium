@@ -63,6 +63,9 @@ pub fn config_for_extension(ext: &str) -> Option<LanguageConfig> {
         #[cfg(feature = "lang-csharp")]
         "cs" => Some(csharp()),
 
+        #[cfg(feature = "lang-kotlin")]
+        "kt" | "kts" => Some(kotlin()),
+
         _ => None,
     }
 }
@@ -199,5 +202,25 @@ fn csharp() -> LanguageConfig {
         call_kinds: &["invocation_expression"],
         name_field: "name",
         import_handler: Some(csharp_using),
+    }
+}
+
+#[cfg(feature = "lang-kotlin")]
+fn kotlin() -> LanguageConfig {
+    // Kotlin rides the generic walker. The grammar assigns a `name` field to
+    // function_declaration / class_declaration / object_declaration, so the
+    // standard name_field:"name" convention resolves identifiers directly.
+    // `class_declaration` covers both classes and interfaces (interface is a
+    // modifier in the Kotlin grammar, not a distinct node kind).
+    // Imports start unhandled (import_handler: None); nodes and calls land
+    // without it. A kotlin_import handler can be added later for import edges.
+    LanguageConfig {
+        language: tree_sitter_kotlin_ng::LANGUAGE.into(),
+        class_kinds: &["class_declaration", "object_declaration", "companion_object"],
+        function_kinds: &["function_declaration", "secondary_constructor"],
+        import_kinds: &["import"],
+        call_kinds: &["call_expression", "constructor_invocation"],
+        name_field: "name",
+        import_handler: None,
     }
 }

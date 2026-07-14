@@ -100,6 +100,8 @@ fn check_tree_sitter_langs() {
         "java",
         #[cfg(feature = "lang-csharp")]
         "csharp",
+        #[cfg(feature = "lang-kotlin")]
+        "kotlin",
     ];
     if langs.is_empty() {
         println!("NONE — no language features enabled");
@@ -191,6 +193,9 @@ fn check_language_extraction_integrity(graph: &GrapheniumGraph) {
                     "cs" => {
                         detected.insert("csharp".to_string());
                     }
+                    "kt" | "kts" => {
+                        detected.insert("kotlin".to_string());
+                    }
                     _ => {}
                 }
             }
@@ -213,6 +218,7 @@ fn check_language_extraction_integrity(graph: &GrapheniumGraph) {
             "cpp" => &["cpp", "cc", "cxx", "hh", "hpp", "hxx"],
             "java" => &["java"],
             "csharp" => &["cs"],
+            "kotlin" => &["kt", "kts"],
             _ => &[],
         };
 

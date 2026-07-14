@@ -13,7 +13,7 @@ name = "gm"
 path = "src/main.rs"
 
 # Feature flags: enable/disable language support to control binary size.
-# All 9 languages are included by default.
+# All 10 languages are included by default.
 [features]
 default = [
     "lang-python",
@@ -25,6 +25,7 @@ default = [
     "lang-c",
     "lang-cpp",
     "lang-csharp",
+    "lang-kotlin",
 ]
 # Core graph engine only — no MCP server or watch-mode dependencies.
 # Use when embedding Graphenium as a library in a harness.
@@ -38,6 +39,7 @@ lang-java   = ["dep:tree-sitter-java"]
 lang-c      = ["dep:tree-sitter-c"]
 lang-cpp    = ["dep:tree-sitter-cpp"]
 lang-csharp = ["dep:tree-sitter-c-sharp"]
+lang-kotlin = ["dep:tree-sitter-kotlin-ng"]
 
 [dependencies]
 # CLI
@@ -87,6 +89,9 @@ tree-sitter-cpp        = { version = "0.23", optional = true }
 # NOTE: tree-sitter-c-sharp may be at a different version than the others.
 # Adjust if `cargo check` reports a resolution error for this crate.
 tree-sitter-c-sharp    = { version = "0.23.1", optional = true }
+# Kotlin grammar (tree-sitter-grammars fork, published as -ng). Uses the
+# tree-sitter-language ^0.1 API, compatible with tree-sitter 0.23.
+tree-sitter-kotlin-ng  = { version = "1", optional = true }
 
 # MCP Server (Phase 11) — official Rust MCP SDK
 # NOTE: Verify the latest version at https://crates.io/crates/rmcp
