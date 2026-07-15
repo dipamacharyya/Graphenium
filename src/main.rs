@@ -840,6 +840,7 @@ async fn cmd_run(
                 "cpp" | "cc" | "cxx" | "hpp" => "cpp",
                 "java" => "java",
                 "cs" => "csharp",
+                "kt" | "kts" => "kotlin",
                 _ => continue,
             };
             lang_set.insert(lang.to_string());
